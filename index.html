@@ -90,6 +90,15 @@
 .h2x .go{max-width:none}
 }
 @media (prefers-reduced-motion:reduce){.h2x *,.h2x *:before,.h2x *:after,.b1:after{animation:none!important;transition:none!important}.h2x .rv,.h2x .phn,.h2x .bub{opacity:1;transform:none}.h2x .phn{transform:rotate(var(--r))}.h2x .phones{transform:none}}
+.h2vid{margin:0;opacity:0;animation:h2rise 1s cubic-bezier(.2,.8,.2,1) .2s forwards;--r:0deg}
+.h2vid .vbox{position:relative;border-radius:24px;overflow:hidden;background:#000;border:6px solid #12061a;box-shadow:0 34px 70px rgba(10,0,20,.55),0 0 0 1px rgba(255,255,255,.1);aspect-ratio:16/9}
+.h2vid video{display:block;width:100%;height:100%;object-fit:cover;cursor:pointer}
+.h2vid .snd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.94);color:#2A1238;font:700 .95rem 'Outfit',system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35);animation:h2pulse 2.2s ease-in-out infinite}
+.h2vid.on .snd{display:none}
+.h2vid figcaption{margin-top:10px;text-align:center;font-size:.92rem;color:#eadcf0}
+@keyframes h2pulse{0%,100%{box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 0 10px rgba(255,255,255,0)}}
+@media (max-width:899px){.h2x .in>div:first-child{display:contents}.h2x .in{display:flex;flex-direction:column;gap:0}.h2x .h2chip{order:1;align-self:flex-start}.h2x h1{order:2}.h2vid{order:3;margin:4px 0 18px}.h2x .lead{order:4}.h2x .go{order:5}.h2x .note{order:6}.h2x .qr{order:7}.h2x .trust{order:8;margin-bottom:26px}.h2vid .snd{font-size:.85rem;padding:0 13px}}
+@media (prefers-reduced-motion:reduce){.h2vid{opacity:1;animation:none}.h2vid .snd{animation:none}}
 .h2v{border:0;padding:0;background:#000;border-radius:18px;width:min(92vw,420px);overflow:hidden}
 .h2v::backdrop{background:rgba(20,8,28,.8)}
 .h2v video{display:block;width:100%;max-height:80vh}
@@ -120,20 +129,15 @@
 <div class="qr rv" style="--d:.6s"><img src="assets/img/qr-vezoria.svg" alt="QR code vers vezoria.fr" width="96" height="96"><div><b>Sur ton téléphone</b><span>Scanne pour installer : Google Play sur Android, écran d’accueil sur iPhone.</span></div></div>
 <ul class="trust rv" style="--d:.6s"><li>Gratuit</li><li>Sans pub</li><li>Sans compte</li><li>Hors ligne</li></ul>
 </div>
-<div class="phones" aria-hidden="true">
-<figure class="phn p1"><img src="assets/img/mes-voyages.webp" alt="" width="280" height="606" decoding="async"></figure>
-<figure class="phn p2"><img src="assets/img/accueil.webp" alt="" width="280" height="606" decoding="async" fetchpriority="high"></figure>
-<figure class="phn p3"><img src="assets/img/qui-paie.webp" alt="" width="280" height="606" decoding="async"></figure>
-<span class="bub b-a"><i>💸</i>Tom doit 24 € à Léa</span>
-<span class="bub b-b"><i>❤️</i>Mamie a aimé ta journée</span>
-<span class="bub b-c"><i>📍</i>Demain : Kyoto, 9 h 10</span>
-<span class="bub b-d"><i>📶</i>Hors ligne : billets OK</span>
-</div>
+<figure class="h2vid" id="h2vid">
+<div class="vbox"><video id="h2tv" muted autoplay loop playsinline preload="metadata" poster="assets/img/tuto-amis.jpg" aria-label="Le tuto Vezoria en 3 minutes avec Camille, Léo et Inès"><source src="assets/vezoria-tuto-amis.mp4" type="video/mp4"></video>
+<button type="button" class="snd" data-h2snd><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg><span>Touche pour activer le son</span></button></div>
+<figcaption>Le tuto en 3 minutes, avec Camille, Léo et Inès</figcaption>
+</figure>
 </div>
 <a class="scroll" href="#tout" aria-label="Découvrir la suite"></a>
 <div class="air"></div>
 </div>
-<dialog class="h2v" id="h2v"><button type="button" aria-label="Fermer la vidéo">✕</button><video controls playsinline preload="none" src="assets/vezoria-tuto.mp4"></video></dialog>
 <main class="wrap"><section class="block" id="tout"><h2>Tout le voyage, au même endroit</h2><div class="feats"><div class="feat"><i>🗓️</i><b>Le programme jour par jour</b><span>Étapes, hôtels, trajets et visites rangés au bon jour, pour tout le groupe.</span></div><div class="feat"><i>🎫</i><b>Toutes les réservations</b><span>Importe le mail ou la capture : la fiche se remplit, le billet reste lisible sans réseau.</span></div><div class="feat"><i>💸</i><b>Les comptes sans calcul</b><span>Qui a payé, pour qui : l’appli dit qui doit combien à qui.</span></div><div class="feat"><i>✅</i><b>La valise et les papiers</b><span>Une checklist partagée et une valise intelligente selon la météo et les pays.</span></div><div class="feat"><i>📍</i><b>Pendant le voyage</b><span>La prochaine étape, les billets, la météo, les dépenses du jour en un geste.</span></div><div class="feat"><i>📸</i><b>Les souvenirs</b><span>Photos et récits jour par jour, puis bilan, film, album et carte du monde.</span></div><div class="feat"><i>👀</i><b>La famille suit le voyage</b><span>Un simple lien, sans installer d’appli. Tu choisis ce qui est publié.</span></div><div class="feat"><i>🔒</i><b>Gratuit, sans pub</b><span>Aucun pistage. Tes voyages partagés ne sont visibles que par tes invités.</span></div></div></section>
 <section class="block three"><div><span class="ph3">🧳</span><b>Avant</b><p>On prépare ensemble : étapes, hôtels, trajets, budget, valise.</p></div><div><span class="ph3">📍</span><b>Pendant</b><p>Les billets en un geste, les dépenses notées, la journée racontée.</p></div><div><span class="ph3">🗺️</span><b>Après</b><p>Les souvenirs, le bilan, le film et l’album du voyage.</p></div></section>
 <section class="block h2st"><h2>Prêt en 1 minute</h2><ol><li><b>1</b><span><strong>Installe Vezoria</strong> : Google Play sur Android, écran d’accueil sur iPhone, ou directement dans le navigateur de ton ordinateur.</span></li><li><b>2</b><span><strong>Crée ton voyage</strong> : les dates, les étapes, et c’est parti.</span></li><li><b>3</b><span><strong>Invite ta bande</strong> avec un lien ou un QR code : tout le monde voit et complète le même carnet.</span></li></ol><a class="b1" data-h2go href="https://play.google.com/store/apps/details?id=fr.vezoria.app" rel="noopener"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg><span class="t">Installer Vezoria gratuitement</span></a></section>
@@ -168,10 +172,16 @@
   if(c) c.addEventListener('click', function(){ var u = 'https://vezoria.fr/?src=safari';
     var ok = function(){ c.textContent = 'Lien copié ✓ Colle-le dans Safari'; };
     if(navigator.clipboard) navigator.clipboard.writeText(u).then(ok, function(){ prompt('Copie ce lien :', u); }); else prompt('Copie ce lien :', u); });
-  var dv = document.getElementById('h2v'), vid = dv && dv.querySelector('video');
-  document.querySelectorAll('[data-h2vid]').forEach(function(b){ b.addEventListener('click', function(e){ if(!dv || !dv.showModal) return; e.preventDefault(); dv.showModal(); try { vid.play(); } catch(x){} }); });
-  if(dv){ var shut = function(){ try { vid.pause(); } catch(x){} dv.close(); };
-    dv.querySelector('button').onclick = shut; dv.addEventListener('click', function(e){ if(e.target === dv) shut(); }); dv.addEventListener('close', function(){ try { vid.pause(); } catch(x){} }); }
+  var tv = document.getElementById('h2tv'), snd = document.querySelector('[data-h2snd]'), box = document.getElementById('h2vid');
+  if(tv){
+    var quiet = matchMedia('(prefers-reduced-motion:reduce)').matches || (navigator.connection && navigator.connection.saveData);
+    if(quiet){ tv.removeAttribute('autoplay'); tv.pause(); if(snd) snd.querySelector('span').textContent = 'Voir le tuto (avec le son)'; }
+    else if('IntersectionObserver' in window){ new IntersectionObserver(function(es){ es.forEach(function(e){ if(!tv.muted) return; if(e.isIntersecting){ var p = tv.play(); if(p && p.catch) p.catch(function(){}); } else tv.pause(); }); }, {threshold:.25}).observe(tv); }
+    var sound = function(){ if(!tv.muted) return; tv.muted = false; tv.loop = false; tv.currentTime = 0; tv.controls = true; box.classList.add('on'); var p = tv.play(); if(p && p.catch) p.catch(function(){}); };
+    if(snd) snd.addEventListener('click', sound);
+    tv.addEventListener('click', function(e){ if(tv.muted){ e.preventDefault(); sound(); } });
+    document.querySelectorAll('[data-h2vid]').forEach(function(b){ b.addEventListener('click', function(e){ e.preventDefault(); box.scrollIntoView({behavior:'smooth', block:'center'}); sound(); }); });
+  }
   var ph = h.querySelector('.phones');
   if(ph && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches){
     h.addEventListener('pointermove', function(e){ var r = h.getBoundingClientRect();
