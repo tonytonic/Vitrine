@@ -1,5 +1,5 @@
-Galeries en mode « swipe » (gauche/droite), légende sous chaque photo, sans plein écran.
+Photos rangées dans le récit : sous chaque photo du carnet, une rangée « 📷 N photos de plus ici · glisse → »
+avec les photos prises au même endroit / au même moment. Plus de gros paquet « Toutes les photos » en bas.
 
-À faire :
-1. Remplacer ces pages .html à la racine du dépôt Vitrine (les photos sont déjà en ligne, rien à renvoyer).
-2. Le fichier assets/galerie.js ne sert plus : vous pouvez le supprimer (ou le laisser, il est inoffensif).
+À faire : remplacer ces 25 pages .html à la racine du dépôt Vitrine (pas dans assets).
+Les photos sont déjà en ligne : rien d'autre à envoyer.
