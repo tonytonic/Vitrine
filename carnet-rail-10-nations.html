@@ -71,8 +71,9 @@
 .cv-trip b{display:block;font-family:'Bodoni Moda',Georgia,serif;font-style:italic;font-size:1.45rem;line-height:1.15}
 .cv-trip small{color:#f3e6f6}
 .cv-trip .tag{display:inline-block;background:var(--rose);border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700;margin-bottom:6px}
-.cv-trip.soon{background:linear-gradient(150deg,#5b2a86,#d9608a)}.cv-trip.soon .tag{background:rgba(255,255,255,.22)}
-@media (max-width:760px){.cv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cv-steps{grid-template-columns:minmax(0,1fr)}.cv-trips{grid-template-columns:minmax(0,1fr)}.cv-trip{aspect-ratio:16/10}.cv-hero{min-height:64vh}}
+.cv-soonh{margin:26px 0 10px}.cv-soon{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cv-soon li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}.cv-soon b{display:block;font-size:.98rem}.cv-soon small{color:var(--gray);font-size:.84rem}
+.cv-trip.soon{background:linear-gradient(150deg,#5b2a86,#d9608a);aspect-ratio:auto;min-height:118px}.cv-trip.soon::after{display:none}.cv-trip.soon b{font-size:1.2rem}.cv-trip.soon .tag{background:rgba(255,255,255,.22)}
+@media (max-width:760px){.cv-soon{grid-template-columns:repeat(2,minmax(0,1fr))}.cv-trip.soon{aspect-ratio:auto!important}.cv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cv-steps{grid-template-columns:minmax(0,1fr)}.cv-trips{grid-template-columns:minmax(0,1fr)}.cv-trip{aspect-ratio:16/10}.cv-hero{min-height:64vh}}
 </style>
 </head><body></head><body><header class="top"><a class="brand" href="./"><img src="assets/img/logo-vezoria.png" alt="" width="34" height="34"><span>Vezoria</span></a>
 <nav><a href="carnets">Nos carnets</a><a href="./#guides">Guides</a><a href="guide-utilisateur">Mode d’emploi</a><a class="cta-mini" href="https://play.google.com/store/apps/details?id=fr.vezoria.app" data-store>Installer</a></nav></header>
