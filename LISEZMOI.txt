@@ -1,0 +1,5 @@
+Galeries en mode « swipe » (gauche/droite), légende sous chaque photo, sans plein écran.
+
+À faire :
+1. Remplacer ces pages .html à la racine du dépôt Vitrine (les photos sont déjà en ligne, rien à renvoyer).
+2. Le fichier assets/galerie.js ne sert plus : vous pouvez le supprimer (ou le laisser, il est inoffensif).
