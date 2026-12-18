@@ -45,7 +45,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           J="${{ github.event.inputs.jour }}"
-          [ -z "$J" ] && J=$(TZ=Europe/Paris date -d tomorrow +%F)
+          D=$(TZ=Europe/Paris date -d tomorrow +%F)
+          if [ -z "$J" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # lancement à la main sans date : premier jour à venir qui a des publications
+            J=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '.[].tagName' | grep '^reseaux-' | while read t; do
+                  gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'; done | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}\.zip$' | sed 's/\.zip$//' | sort -u | awk -v d="$D" '$0 >= d' | head -1)
+            echo "Pas de date indiquée : premier jour disponible = $J"
+          fi
+          [ -z "$J" ] && J="$D"
           echo "JOUR=$J" >> "$GITHUB_ENV"
           # la Release la plus récente qui contient le zip de ce jour
           T=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[].tagName' | grep '^reseaux-' | while read t; do
