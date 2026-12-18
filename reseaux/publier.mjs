@@ -1,0 +1,99 @@
+// Vezoria — envoie à Buffer les publications d'un jour (par défaut : demain, heure de Paris).
+// Usage : BUFFER_KEY=… node reseaux/publier.mjs <dossier semaine> [AAAA-MM-JJ] [--brouillon] [--canaux]
+//   <dossier semaine> : le dossier dézippé de semaine-complete-….zip (contient publications.json et un dossier par jour)
+//   --brouillon : crée des brouillons dans Buffer au lieu de programmer (pour tester sans rien publier)
+//   --canaux    : affiche seulement les canaux et les tableaux Pinterest trouvés, puis s'arrête
+// Les fichiers sont envoyés directement à Buffer (pas de lien public nécessaire). Aucune dépendance : Node 20+.
+import fs from 'node:fs'; import path from 'node:path';
+
+const KEY = process.env.BUFFER_KEY; if(!KEY){ console.error('BUFFER_KEY manquant (secret GitHub).'); process.exit(1); }
+const args = process.argv.slice(2), DIR = args.find(a => !a.startsWith('--') && !/^\d{4}-\d{2}-\d{2}$/.test(a));
+const DRAFT = args.includes('--brouillon'), ONLY_CHANNELS = args.includes('--canaux');
+const API = 'https://api.buffer.com', UP = 'https://uploads.buffer.com/uploads';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// demain à Paris
+const parisDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const JOUR = args.find(a => /^\d{4}-\d{2}-\d{2}$/.test(a)) || parisDate(new Date(Date.now() + 864e5));
+// "2026-12-21" + "09:00" à Paris → ISO UTC (gère heure d'été / d'hiver)
+function parisToUTC(day, hm){
+  const guess = new Date(`${day}T${hm}:00Z`);
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(guess);
+  const g = k => +p.find(x => x.type === k).value;
+  const shown = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'));
+  return new Date(guess.getTime() - (shown - guess.getTime())).toISOString();
+}
+
+async function gql(query, variables = {}){
+  for(let n = 0; ; n++){
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ query, variables }) });
+    if(r.status === 429 && n < 4){ await sleep(15000 * (n + 1)); continue; }
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || j.errors) throw new Error('API Buffer ' + r.status + ' : ' + JSON.stringify(j.errors || j).slice(0, 600));
+    return j.data;
+  }
+}
+
+// envoi d'un fichier (protocole tus, une seule requête jusqu'à 100 Mo)
+async function upload(file, orgId){
+  const buf = fs.readFileSync(file), b64 = s => Buffer.from(s).toString('base64');
+  for(let n = 0; ; n++){
+    const r = await fetch(UP, { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Tus-Resumable': '1.0.0', 'Upload-Length': String(buf.length),
+      'Content-Type': 'application/offset+octet-stream', 'Upload-Metadata': `filename ${b64(path.basename(file))},organizationId ${b64(orgId)}` }, body: buf });
+    if(r.status === 429 && n < 4){ await sleep(15000 * (n + 1)); continue; }
+    const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch(e){}
+    if(r.status !== 201 && r.status !== 200) throw new Error(`envoi ${path.basename(file)} : HTTP ${r.status} ${t.slice(0, 300)}`);
+    const a = j.asset || j.data || j; if(!a.id) throw new Error(`envoi ${path.basename(file)} : pas d'id dans la réponse ${t.slice(0, 300)}`);
+    return a.id;
+  }
+}
+
+// ── organisation, canaux, tableaux Pinterest ──
+const acc = await gql('query { account { organizations { id name } } }');
+const org = acc.account.organizations[0]; if(!org) throw new Error('Aucune organisation Buffer.');
+const ch = (await gql(`query($o: OrganizationId!){ channels(input: { organizationId: $o }) { id service name displayName isDisconnected
+  metadata { ... on PinterestMetadata { boards { serviceId name } } } } }`, { o: org.id })).channels;
+const CH = {}; for(const c of ch) if(!c.isDisconnected && !CH[c.service]) CH[c.service] = c;
+const BOARDS = (CH.pinterest && CH.pinterest.metadata && CH.pinterest.metadata.boards) || [];
+console.log('Canaux :', ch.map(c => `${c.service} (${c.displayName || c.name})${c.isDisconnected ? ' DÉCONNECTÉ' : ''}`).join(', '));
+console.log('Tableaux Pinterest :', BOARDS.map(b => b.name).join(' · ') || 'aucun');
+if(ONLY_CHANNELS) process.exit(0);
+
+// ── publications du jour ──
+if(!DIR) throw new Error('Dossier de la semaine manquant.');
+const PUB = JSON.parse(fs.readFileSync(path.join(DIR, 'publications.json'), 'utf8')).publications.filter(p => p.date === JOUR);
+if(!PUB.length){ console.log(`Rien à programmer pour le ${JOUR}.`); process.exit(0); }
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const board = name => (BOARDS.find(b => norm(b.name) === norm(name)) || BOARDS.find(b => norm(b.name).includes(norm(name).split(' ')[0])) || BOARDS[0]);
+const SUCCESS = `... on PostActionSuccess { post { id dueAt } } ... on MutationError { message }`;
+let ok = 0, ko = 0;
+for(const p of PUB){
+  const c = CH[p.reseau]; const tag = `${p.date} ${p.heure} ${p.reseau} ${p.type}`;
+  if(!c){ console.log(`✗ ${tag} : canal ${p.reseau} non connecté dans Buffer`); ko++; continue; }
+  const due = parisToUTC(p.date, p.heure);
+  if(!DRAFT && Date.parse(due) < Date.now() + 10 * 60e3){ console.log(`– ${tag} : heure déjà passée, ignorée`); continue; }
+  try {
+    const files = p.fichiers.map(f => path.join(DIR, f)), isVid = p.type === 'video';
+    const ids = []; for(const f of files) ids.push(await upload(f, org.id));
+    const assets = ids.map(id => isVid ? { video: { id } } : { image: { id } });
+    const input = { channelId: c.id, schedulingType: 'automatic', mode: DRAFT ? 'addToQueue' : 'customScheduled', assets };
+    if(!DRAFT) input.dueAt = due; else input.saveToDraft = true;
+    if(p.reseau === 'pinterest'){
+      const b = board(p.tableau); if(!b) throw new Error('aucun tableau Pinterest');
+      input.text = p.description; input.metadata = { pinterest: { boardServiceId: b.serviceId, title: p.titre.slice(0, 100), url: p.lien } };
+    } else if(p.reseau === 'instagram'){
+      input.text = p.legende; input.metadata = { instagram: { type: isVid ? 'reel' : (ids.length > 1 ? 'carousel' : 'post'), shouldShareToFeed: true } };
+    } else if(p.reseau === 'tiktok'){
+      input.text = p.legende; input.metadata = { tiktok: { title: (p.legende.split('\n')[0] || 'Vezoria').slice(0, 90) } };
+    }
+    // une vidéo peut être encore « en traitement » chez Buffer juste après l'envoi : on réessaie
+    for(let n = 0; ; n++){
+      const r = (await gql(`mutation($i: CreatePostInput!){ createPost(input: $i){ __typename ${SUCCESS} } }`, { i: input })).createPost;
+      if(r.post){ console.log(`✓ ${tag} → ${DRAFT ? 'brouillon' : r.post.dueAt}`); ok++; break; }
+      if(n < 6 && /process|ready|pending/i.test(r.message || '')){ await sleep(20000); continue; }
+      throw new Error(r.message || r.__typename);
+    }
+  } catch(e){ console.log(`✗ ${tag} : ${e.message}`); ko++; }
+}
+console.log(`${ok} programmée(s), ${ko} en échec, pour le ${JOUR}.`);
+if(ko) process.exit(1);
