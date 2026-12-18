@@ -97,6 +97,19 @@
       bar.addEventListener('click', function(){ open(); }); var host = spot.parentNode; var nx = spot.nextElementSibling; if(nx && /lead|sub|p/i.test(nx.className + nx.tagName)) host.insertBefore(bar, nx.nextSibling); else host.insertBefore(bar, spot.nextSibling); }
     document.addEventListener('keydown', function(e){ if(e.key === '/' && !/input|textarea|select/i.test((e.target || {}).tagName || '') && !document.getElementById('vz-srch')){ e.preventDefault(); open(); } });
   })();
+
+  // 🧭 (18/12/2026) pages destinations : « Préparer ce voyage dans l’appli » sous l’itinéraire type → l’appli ouvre l’assistant avec ces étapes
+  (function(){
+    var ol = document.querySelector('ol.itin'); if(!ol || ol.nextElementSibling && ol.nextElementSibling.classList.contains('prep-go')) return;
+    var h1 = document.querySelector('h1'), dest = h1 ? h1.textContent.split(' :')[0].trim() : '';
+    var et = [].map.call(ol.querySelectorAll('li'), function(li){ var t = li.textContent, m = t.match(/·\s*(.+?)\s*(\d+)\s*nuits?/); return m ? m[1].replace(/[|:]/g, ' ').trim() + ':' + m[2] : ''; }).filter(Boolean);
+    if(!et.length) return;
+    var u = 'https://vezoria.pages.dev/?go=prep&t=' + encodeURIComponent(dest) + '&e=' + encodeURIComponent(et.join('|'));
+    var st = document.createElement('style'); st.textContent = '.prep-go{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px}.prep-go a{display:inline-flex;align-self:flex-start;gap:8px;align-items:center;background:#2A1238;color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:12px 18px}.prep-go small{color:#6b5a72;font-size:.8rem}'; document.head.appendChild(st);
+    var d = document.createElement('div'); d.className = 'prep-go';
+    d.innerHTML = '<a href="' + u.replace(/"/g, '&quot;') + '" rel="noopener">🧭 Préparer ce voyage dans l’appli</a><small>L’appli s’ouvre avec cet itinéraire : choisis tes dates, invite tes compagnons, ajuste les étapes. Pas encore l’appli ? Elle s’installe en un geste.</small>';
+    ol.parentNode.insertBefore(d, ol.nextSibling);
+  })();
   document.querySelectorAll('[data-lang]').forEach(function(b){ b.addEventListener('click', langSheet); });
   // visiteur dont le téléphone n’est pas en français : on propose une fois sa langue
   (function(){ if(onTr) return; var nl = (navigator.language || 'fr').toLowerCase(); if(/^fr/.test(nl)) return;
