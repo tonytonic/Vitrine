@@ -34,6 +34,66 @@
   (function(){ var nav = document.querySelector('header.top nav'); if(!nav || nav.querySelector('[data-lang]')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'lang-mini'; b.setAttribute('data-lang', ''); b.setAttribute('aria-label', 'Langue · Language · Idioma'); b.textContent = '🌐';
     var last = nav.lastElementChild; if(last && /cta-mini/.test(last.className)) nav.insertBefore(b, last); else nav.appendChild(b); })();
+
+  // 🔍 (18/12/2026) recherche dans tout le site : bouton dans l’en-tête de chaque page + barre sur l’accueil et les guides.
+  //    L’index (recherche.json, à la racine) n’est chargé qu’au premier clic. Rien n’est envoyé nulle part : tout se passe dans le navigateur.
+  (function(){
+    var st = document.createElement('style');
+    st.textContent = '.srch-mini{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:inherit;font:inherit;font-size:1rem;line-height:1;padding:6px 9px;border-radius:99px;cursor:pointer}'
+      + '#vz-srch{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;background:rgba(28,11,41,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:14px 12px}'
+      + '#vz-srch .sb{width:100%;max-width:640px;background:#fffaf5;border-radius:22px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);display:flex;flex-direction:column;max-height:calc(100vh - 28px);overflow:hidden}'
+      + '#vz-srch .sh{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid #f0e6dc}'
+      + '#vz-srch input{flex:1;min-width:0;border:1.5px solid #e9dcd0;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;color:#2A1238;background:#fff;outline:none}#vz-srch input:focus{border-color:#e2337f}'
+      + '#vz-srch .sx{border:0;background:#f3ebe4;border-radius:50%;width:40px;height:40px;font-size:1rem;cursor:pointer;color:#2A1238}'
+      + '#vz-srch .sr{overflow:auto;padding:6px 8px 12px}#vz-srch .sr a{display:block;text-decoration:none;color:#2A1238;padding:10px 12px;border-radius:14px}#vz-srch .sr a:hover,#vz-srch .sr a.on{background:#fbe9f1}'
+      + '#vz-srch .sr b{display:block;font-size:.98rem}#vz-srch .sr small{display:block;color:#7a6b80;font-size:.8rem;margin-top:2px;line-height:1.35}#vz-srch .sr i{font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#e2337f}'
+      + '#vz-srch .sn{padding:14px;color:#7a6b80;font-size:.9rem}#vz-srch .sq{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 12px}#vz-srch .sq button{border:1px solid #ecdccf;background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:.85rem;color:#2A1238;cursor:pointer}'
+      + '.srch-bar{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;margin:14px 0 4px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.95);color:#7a6b80;border-radius:16px;padding:13px 16px;font:inherit;font-size:1rem;text-align:left;cursor:pointer;box-shadow:0 10px 28px -14px rgba(0,0,0,.35)}'
+      + '.srch-bar.light{border-color:#ecdccf;background:#fff}';
+    document.head.appendChild(st);
+    var IDX = null, SUG = ['Où partir en janvier', 'Checklist valise', 'Partager les dépenses', 'Japon', 'Week-end entre amis', 'Adaptateur prise', 'Polarsteps'];
+    var nz = function(x){ return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); };
+    var esc = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+    function load(cb){ if(IDX) return cb(); fetch('recherche.json').then(function(r){ return r.json(); }).then(function(j){ IDX = j.map(function(o){ o.nt = nz(o.t); o.nd = nz(o.d + ' ' + o.c + ' ' + o.u.replace(/-/g, ' ')); return o; }); cb(); }).catch(function(){ IDX = []; cb(); }); }
+    function find(q){
+      var w = nz(q).split(' ').filter(function(x){ return x.length > 1 || /\d/.test(x); }); if(!w.length) return [];
+      return IDX.map(function(o){ var sc = 0;
+        for(var i = 0; i < w.length; i++){ var k = w[i], re = new RegExp('(^| )' + k);
+          if(re.test(o.nt)) sc += 10; else if(o.nt.indexOf(k) >= 0) sc += 6; else if(re.test(o.nd)) sc += 3; else if(o.nd.indexOf(k) >= 0) sc += 1; else return null; }
+        if(o.c === 'Destinations' && w.length === 1 && o.nt.indexOf(w[0]) >= 0) sc += 2; return {o:o, sc:sc}; })
+        .filter(Boolean).sort(function(a, b){ return b.sc - a.sc || a.o.t.length - b.o.t.length; }).slice(0, 20).map(function(x){ return x.o; });
+    }
+    function open(q0){
+      var old = document.getElementById('vz-srch'); if(old) old.remove();
+      var d = document.createElement('div'); d.id = 'vz-srch';
+      d.innerHTML = '<div class="sb" role="dialog" aria-modal="true" aria-label="Rechercher"><div class="sh"><input type="search" placeholder="Une destination, un guide, une checklist…" aria-label="Rechercher sur vezoria.fr" autocomplete="off" enterkeyhint="search"><button type="button" class="sx" aria-label="Fermer">✕</button></div><div class="sr"></div></div>';
+      document.body.appendChild(d); document.body.style.overflow = 'hidden';
+      var inp = d.querySelector('input'), out = d.querySelector('.sr'), sel = 0;
+      var close = function(){ d.remove(); document.body.style.overflow = ''; };
+      d.querySelector('.sx').onclick = close; d.addEventListener('click', function(e){ if(e.target === d) close(); });
+      function show(){
+        var q = inp.value, L = q.trim() ? find(q) : null; sel = 0;
+        if(!L){ out.innerHTML = '<div class="sn">Idées de recherche :</div><div class="sq">' + SUG.map(function(s){ return '<button type="button">' + esc(s) + '</button>'; }).join('') + '</div>';
+          out.querySelectorAll('.sq button').forEach(function(b){ b.onclick = function(){ inp.value = b.textContent; show(); inp.focus(); }; }); return; }
+        out.innerHTML = L.length ? L.map(function(o, i){ return '<a href="' + esc(o.u) + '"' + (i ? '' : ' class="on"') + '><i>' + esc(o.c) + '</i><b>' + esc(o.t) + '</b><small>' + esc(o.d) + '</small></a>'; }).join('')
+          : '<div class="sn">Aucun résultat pour « ' + esc(q) + ' ». Essaie un pays, une ville ou un mot comme « valise », « budget », « week-end ».</div>';
+      }
+      inp.addEventListener('input', show);
+      inp.addEventListener('keydown', function(e){ var A = out.querySelectorAll('a'); if(!A.length) return;
+        if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); A[sel].classList.remove('on'); sel = (sel + (e.key === 'ArrowDown' ? 1 : A.length - 1)) % A.length; A[sel].classList.add('on'); A[sel].scrollIntoView({block:'nearest'}); }
+        else if(e.key === 'Enter'){ e.preventDefault(); location.href = A[sel].getAttribute('href'); } else if(e.key === 'Escape') close(); });
+      out.innerHTML = '<div class="sn">…</div>'; load(function(){ if(q0) inp.value = q0; show(); }); setTimeout(function(){ inp.focus(); }, 30);
+    }
+    var nav = document.querySelector('header.top nav');
+    if(nav && !nav.querySelector('[data-srch]')){ var b = document.createElement('button'); b.type = 'button'; b.className = 'srch-mini'; b.setAttribute('data-srch', ''); b.setAttribute('aria-label', 'Rechercher'); b.textContent = '🔍';
+      var lg = nav.querySelector('[data-lang]'), last = nav.lastElementChild; nav.insertBefore(b, lg || (last && /cta-mini/.test(last.className) ? last : null)); b.addEventListener('click', function(){ open(); }); }
+    // barre de recherche bien visible : sur l’accueil (sous le titre) et en haut des guides et des destinations
+    var path = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+    var spot = path === '/' || path === '/index' ? document.querySelector('.hero h1, .h2x h1, h1') : /\/(guides|destinations)$/.test(path) ? document.querySelector('.hero h1, h1') : null;
+    if(spot){ var bar = document.createElement('button'); bar.type = 'button'; bar.className = 'srch-bar'; bar.innerHTML = '🔍 <span>Une destination, un guide, une checklist…</span>';
+      bar.addEventListener('click', function(){ open(); }); var host = spot.parentNode; var nx = spot.nextElementSibling; if(nx && /lead|sub|p/i.test(nx.className + nx.tagName)) host.insertBefore(bar, nx.nextSibling); else host.insertBefore(bar, spot.nextSibling); }
+    document.addEventListener('keydown', function(e){ if(e.key === '/' && !/input|textarea|select/i.test((e.target || {}).tagName || '') && !document.getElementById('vz-srch')){ e.preventDefault(); open(); } });
+  })();
   document.querySelectorAll('[data-lang]').forEach(function(b){ b.addEventListener('click', langSheet); });
   // visiteur dont le téléphone n’est pas en français : on propose une fois sa langue
   (function(){ if(onTr) return; var nl = (navigator.language || 'fr').toLowerCase(); if(/^fr/.test(nl)) return;
