@@ -1,0 +1,57 @@
+name: Publications de la semaine
+
+# Chaque dimanche à 17 h (heure de Paris en hiver) : fabrique les publications du lundi au dimanche suivants
+# et les met dans une Release GitHub « reseaux-AAAA-MM-JJ » (un .zip par jour + les textes à copier).
+# Lancement à la main : onglet Actions → « Publications de la semaine » → Run workflow.
+on:
+  schedule:
+    - cron: '0 16 * * 0'
+  workflow_dispatch:
+    inputs:
+      lundi:
+        description: 'Lundi de la semaine (AAAA-MM-JJ), vide = lundi qui vient'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reseaux
+  cancel-in-progress: false
+
+jobs:
+  generer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Outils (Chromium, ffmpeg, emojis)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji
+          npm i --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: Fabrication
+        env:
+          PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
+          PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
+        run: node reseaux/generer.mjs ${{ github.event.inputs.lundi }}
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd reseaux/sortie
+          L=$(ls -d 20*/ | head -1); L=${L%/}
+          cd "$L"
+          for d in 20*/; do d=${d%/}; (cd "$d" && zip -q -r "../$d.zip" .); done
+          gh release delete "reseaux-$L" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "reseaux-$L" ./*.zip publications.json --title "Publications · semaine du $L" --notes-file semaine.md --latest=false
+          # on ne garde que les 4 dernières semaines
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^reseaux-' | sort -r | tail -n +5 | while read t; do gh release delete "$t" --yes --cleanup-tag; done
