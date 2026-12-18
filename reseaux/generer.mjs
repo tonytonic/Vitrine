@@ -150,7 +150,7 @@ fs.writeFileSync(path.join(OUT, 'publications.json'), JSON.stringify({ semaine: 
 // ── semaine.md : le texte de la Release GitHub (un bloc à copier par publication) ──
 const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], RN = { pinterest: 'Pinterest', instagram: 'Instagram', tiktok: 'TikTok' };
 const bloc = t => '```text\n' + String(t).replace(/`{3,}/g, '´´´') + '\n```\n';
-let md = `Semaine du ${LUNDI} — ${POSTS.length} publications.\nTélécharge le .zip du jour (tout en bas), ouvre-le dans Fichiers, enregistre les images/vidéos dans Photos, puis copie les textes ici (bouton copier de chaque bloc).\n`;
+let md = `Semaine du ${LUNDI} — ${POSTS.length} publications.\nTout en bas : « semaine-complete-….zip » contient toute la semaine (images, vidéos et textes.txt), ou le .zip d’un seul jour. Ouvre-le dans Fichiers, enregistre les images/vidéos dans Photos, puis copie les textes ici (bouton copier de chaque bloc).\n`;
 for(const day of [...new Set(POSTS.map(p => p.date))]){
   const d = new Date(day + 'T12:00:00Z'); md += `\n## ${JOURS[d.getUTCDay()]} ${day.slice(8)}/${day.slice(5, 7)} — fichier ${day}.zip\n`;
   for(const p of POSTS.filter(x => x.date === day).sort((a, b) => a.heure.localeCompare(b.heure))){
@@ -160,4 +160,15 @@ for(const day of [...new Set(POSTS.map(p => p.date))]){
   }
 }
 fs.writeFileSync(path.join(OUT, 'semaine.md'), md);
+// ── textes.txt : tous les textes de la semaine en texte brut (lisible sur iPhone, dans le zip complet) ──
+let tx = `VEZORIA — publications de la semaine du ${LUNDI} (${POSTS.length})\nLes fichiers sont dans le dossier du jour (ex. ${POSTS[0] ? POSTS[0].date : LUNDI}/pin-1.jpg).\n`;
+for(const day of [...new Set(POSTS.map(p => p.date))]){
+  const d = new Date(day + 'T12:00:00Z'); tx += `\n\n==================== ${JOURS[d.getUTCDay()].toUpperCase()} ${day.slice(8)}/${day.slice(5, 7)} — dossier ${day} ====================\n`;
+  for(const p of POSTS.filter(x => x.date === day).sort((a, b) => a.heure.localeCompare(b.heure))){
+    tx += `\n--- ${p.heure} · ${RN[p.reseau]} · ${p.type} · ${p.fichiers.map(f => path.basename(f)).join(', ')}\n`;
+    if(p.reseau === 'pinterest') tx += `Tableau : ${p.tableau}\nTitre : ${p.titre}\nDescription : ${p.description}\nLien : ${p.lien}\n`;
+    else tx += `${p.legende}\n(Lien à mettre en bio : ${p.lien})\n`;
+  }
+}
+fs.writeFileSync(path.join(OUT, 'textes.txt'), tx);
 console.log(`${POSTS.length} publications → ${path.relative(REPO, OUT)}/publications.json`);
