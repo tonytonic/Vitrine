@@ -1,0 +1,9 @@
+[
+ {"id":"prog","img":"prog.jpg","titre":"Le programme, à plusieurs","benefice":"Étapes, trajets et visites rangés au bon jour, et tout le groupe voit la même chose.","lien":"https://vezoria.fr/carnet-de-voyage-partage"},
+ {"id":"budget","img":"budget.jpg","titre":"Chaque euro à sa place","benefice":"Trajets, hôtels, visites : le total, ce qui est payé, et la part de chacun.","lien":"https://vezoria.fr/partager-depenses-voyage"},
+ {"id":"comptes","img":"comptes.jpg","titre":"Qui doit combien à qui","benefice":"Chacun ajoute ce qu’il a payé, les comptes se font tout seuls, au centime près.","lien":"https://vezoria.fr/partager-depenses-voyage"},
+ {"id":"ech","img":"ech.jpg","titre":"Payer le voyage mois par mois","benefice":"Combien mettre de côté chaque mois, et quelle réservation payer quand.","lien":"https://vezoria.fr/"},
+ {"id":"valise","img":"valise.jpg","titre":"La valise intelligente","benefice":"Météo des étapes, prises des pays, papiers : la liste se fait toute seule.","lien":"https://vezoria.fr/checklist-valise-voyage"},
+ {"id":"check","img":"check.jpg","titre":"Une checklist partagée","benefice":"Chacun coche la sienne, et rien n’est oublié avant le départ.","lien":"https://vezoria.fr/checklist-valise-voyage"},
+ {"id":"live","img":"live.jpg","titre":"Sur place, même sans réseau","benefice":"La journée du jour, la prochaine étape, les billets : tout marche hors ligne.","lien":"https://vezoria.fr/voyager-hors-ligne"}
+]
