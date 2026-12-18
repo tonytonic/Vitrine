@@ -92,7 +92,8 @@ async function pinApp(a, f){ return png({ kind: 'phone', k: 'L’APPLI VEZORIA',
 const esc = x => String(x).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 const V = { w: 1080, h: 1920, hs: 120 }, C = { w: 1080, h: 1350, hs: 104 };
 async function vidDest(o, m, f, seed){ const b = f.replace(/\.mp4$/, ''), pays = o.n.replace(/\(.*?\)/g, '').split(/&|,|·/)[0].trim();
-  const cl = await stock([o.itin[0] && o.itin[0][0], o.itin[1] && o.itin[1][0], (o.itin[0] ? o.itin[0][0] + ' ' : '') + pays, pays], 2, seed), c0 = cl[0], c1 = cl[1] || cl[0];
+  const V1 = o.itin[0] && o.itin[0][0], V2 = o.itin[1] && o.itin[1][0];   // ville + pays d’abord : « Antigua » seul donne Antigua-et-Barbuda
+  const cl = await stock([V1 && V1 + ' ' + pays, pays, V2 && V2 + ' ' + pays], 2, seed), c0 = cl[0], c1 = cl[1] || cl[0];
   const S = [{ png: await png({ ...V, clip: !!c0, kind: 'chips', k: 'OÙ PARTIR EN ' + MO[m - 1].toUpperCase(), h1: esc(o.n) + '<br><em>en ' + MO[m - 1] + '</em>', sub: 'Tout pour préparer ce voyage', chips: [o.t[m - 1] + ' °C', '≈ ' + o.e + ' €/jour', o.d[0] + '–' + o.d[1] + ' jours', 'meilleure période'] }, b + '-1.png'), clip: c0 && c0.file },
     await png({ ...V, kind: 'bars', k: 'QUAND PARTIR ?', h1: 'La météo<br><em>mois par mois</em>', t: o.t, best: o.b, note: 'En couleur : la meilleure période' }, b + '-2.png')];
   if(o.itin.length) S.push({ png: await png({ ...V, clip: !!c1, kind: 'itin', k: 'COMBIEN DE JOURS ?', h1: 'L’itinéraire<br><em>type</em>', itin: o.itin.slice(0, 6), note: o.d[0] + ' à ' + o.d[1] + ' jours pour en profiter' }, b + '-3.png'), clip: c1 && c1.file });
