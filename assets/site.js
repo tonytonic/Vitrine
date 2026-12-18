@@ -49,7 +49,10 @@
       + '#vz-srch .sr b{display:block;font-size:.98rem}#vz-srch .sr small{display:block;color:#7a6b80;font-size:.8rem;margin-top:2px;line-height:1.35}#vz-srch .sr i{font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#e2337f}'
       + '#vz-srch .sn{padding:14px;color:#7a6b80;font-size:.9rem}#vz-srch .sq{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 12px}#vz-srch .sq button{border:1px solid #ecdccf;background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:.85rem;color:#2A1238;cursor:pointer}'
       + '.srch-bar{display:flex;align-items:center;gap:10px;width:100%;max-width:560px;margin:14px 0 4px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.95);color:#7a6b80;border-radius:16px;padding:13px 16px;font:inherit;font-size:1rem;text-align:left;cursor:pointer;box-shadow:0 10px 28px -14px rgba(0,0,0,.35)}'
-      + '.srch-bar.light{border-color:#ecdccf;background:#fff}';
+      + '.srch-bar.light{border-color:#ecdccf;background:#fff}'
+      // en-tête sur petit écran (logo + Démo + 🔍 + 🌐 + Installer) : on garde le logo seul et on resserre, pour que rien ne se chevauche
+      + '@media(max-width:520px){.top .brand span{display:none}.top nav{gap:7px}.top nav .cta-mini,.top nav .lang-mini,.top nav .srch-mini{padding:7px 10px;font-size:.88rem;white-space:nowrap}}'
+      + '@media(max-width:350px){.top nav .lang-mini{display:none}}';
     document.head.appendChild(st);
     var IDX = null, SUG = ['Où partir en janvier', 'Checklist valise', 'Partager les dépenses', 'Japon', 'Week-end entre amis', 'Adaptateur prise', 'Polarsteps'];
     var nz = function(x){ return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); };
