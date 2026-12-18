@@ -51,7 +51,8 @@ jobs:
           L=$(ls -d 20*/ | head -1); L=${L%/}
           cd "$L"
           for d in 20*/; do d=${d%/}; (cd "$d" && zip -q -r "../$d.zip" .); done
+          zip -q -r "semaine-complete-$L.zip" 20*/ textes.txt publications.json   # un seul fichier : toute la semaine + les textes
           gh release delete "reseaux-$L" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "reseaux-$L" ./*.zip publications.json --title "Publications · semaine du $L" --notes-file semaine.md --latest=false
+          gh release create "reseaux-$L" "semaine-complete-$L.zip" 20*.zip textes.txt publications.json --title "Publications · semaine du $L" --notes-file semaine.md --latest=false
           # on ne garde que les 4 dernières semaines
           gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^reseaux-' | sort -r | tail -n +5 | while read t; do gh release delete "$t" --yes --cleanup-tag; done
