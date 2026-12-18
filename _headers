@@ -7,3 +7,6 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), browsing-topics=()
 /assets/*
   Cache-Control: public, max-age=2592000
+/assets/site.js
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
