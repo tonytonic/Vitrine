@@ -1,0 +1,63 @@
+name: Programmer dans Buffer
+
+# Chaque soir : envoie à Buffer les publications du lendemain (3 épingles, 1 Instagram, 1 TikTok),
+# prises dans la Release « reseaux-<lundi> » de la semaine. La file Buffer gratuite (10 par canal) n'est jamais dépassée.
+# À la main : Actions → « Programmer dans Buffer » → Run workflow
+#   - jour : AAAA-MM-JJ (vide = demain)
+#   - action : programmer | brouillon (crée des brouillons, ne publie rien) | canaux (liste juste les canaux et tableaux)
+on:
+  schedule:
+    - cron: '30 18 * * *'
+  workflow_dispatch:
+    inputs:
+      jour:
+        description: 'Jour à programmer (AAAA-MM-JJ), vide = demain'
+        required: false
+      action:
+        description: 'programmer, brouillon ou canaux'
+        required: false
+        default: 'programmer'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buffer
+  cancel-in-progress: false
+
+jobs:
+  buffer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: reseaux/publier.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Semaine du jour visé
+        if: ${{ github.event.inputs.action != 'canaux' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          J="${{ github.event.inputs.jour }}"
+          [ -z "$J" ] && J=$(TZ=Europe/Paris date -d tomorrow +%F)
+          L=$(date -d "$J -$(( $(date -d "$J" +%u) - 1 )) days" +%F)
+          echo "JOUR=$J" >> "$GITHUB_ENV"
+          mkdir -p semaine && cd semaine
+          gh release download "reseaux-$L" --repo "$GITHUB_REPOSITORY" --pattern "semaine-complete-*.zip"
+          unzip -q semaine-complete-*.zip
+
+      - name: Envoi à Buffer
+        env:
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+        run: |
+          case "${{ github.event.inputs.action }}" in
+            canaux)    node reseaux/publier.mjs --canaux ;;
+            brouillon) node reseaux/publier.mjs semaine "$JOUR" --brouillon ;;
+            *)         node reseaux/publier.mjs semaine "$JOUR" ;;
+          esac
