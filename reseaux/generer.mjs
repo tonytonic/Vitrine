@@ -9,7 +9,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(H
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const NOVID = args.includes('--sans-video'), NJ = +(opt('--jours') || 7);
 const nextMonday = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7)); return d.toISOString().slice(0, 10); };
-const LUNDI = (args.find(a => /^\d{4}-\d{2}-\d{2}$/.test(a))) || nextMonday();
+const toMonday = iso => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+const LUNDI = toMonday((args.find(a => /^\d{4}-\d{2}-\d{2}$/.test(a))) || nextMonday());   // une date en milieu de semaine est ramenée au lundi
 const OUT = path.join(HERE, 'sortie', LUNDI); fs.mkdirSync(OUT, { recursive: true });
 const MO = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const MOS = ['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
