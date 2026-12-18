@@ -46,13 +46,18 @@ jobs:
         run: |
           J="${{ github.event.inputs.jour }}"
           [ -z "$J" ] && J=$(TZ=Europe/Paris date -d tomorrow +%F)
-          L=$(date -d "$J -$(( $(date -d "$J" +%u) - 1 )) days" +%F)
           echo "JOUR=$J" >> "$GITHUB_ENV"
+          # la Release la plus récente qui contient le zip de ce jour
+          T=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName,createdAt --jq 'sort_by(.createdAt) | reverse | .[].tagName' | grep '^reseaux-' | while read t; do
+                gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$J.zip" && { echo "$t"; break; }; done || true)
+          if [ -z "$T" ]; then echo "Aucune Release ne contient de publications pour le $J : rien à programmer."; echo "VIDE=1" >> "$GITHUB_ENV"; exit 0; fi
+          echo "Release utilisée : $T"
           mkdir -p semaine && cd semaine
-          gh release download "reseaux-$L" --repo "$GITHUB_REPOSITORY" --pattern "semaine-complete-*.zip"
-          unzip -q semaine-complete-*.zip
+          gh release download "$T" --repo "$GITHUB_REPOSITORY" --pattern "$J.zip" --pattern publications.json
+          mkdir -p "$J" && unzip -q "$J.zip" -d "$J"
 
       - name: Envoi à Buffer
+        if: ${{ env.VIDE != '1' }}
         env:
           BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
         run: |
