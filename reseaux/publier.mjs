@@ -1,4 +1,4 @@
-// Vezoria — envoie à Buffer les publications d'un jour (par défaut : demain, heure de Paris).
+// Vezoria / Heures sup France — envoie à Buffer les publications d'un jour (par défaut : demain, heure de Paris).
 // Usage : BUFFER_KEY=… node reseaux/publier.mjs <dossier semaine> [AAAA-MM-JJ] [--brouillon] [--canaux]
 //   <dossier semaine> : le dossier dézippé de semaine-complete-….zip (contient publications.json et un dossier par jour)
 //   --brouillon : crée des brouillons dans Buffer au lieu de programmer (pour tester sans rien publier)
@@ -61,7 +61,7 @@ if(ONLY_CHANNELS) process.exit(0);
 
 // ── publications du jour ──
 if(!DIR) throw new Error('Dossier de la semaine manquant.');
-const PUB = JSON.parse(fs.readFileSync(path.join(DIR, 'publications.json'), 'utf8')).publications.filter(p => p.date === JOUR);
+const PUB = JSON.parse(fs.readFileSync(path.join(DIR, 'publications.json'), 'utf8')).publications.filter(p => p.date === JOUR && p.aPublier !== false);
 if(!PUB.length){ console.log(`Rien à programmer pour le ${JOUR}.`); process.exit(0); }
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const board = name => (BOARDS.find(b => norm(b.name) === norm(name)) || BOARDS.find(b => norm(b.name).includes(norm(name).split(' ')[0])) || BOARDS[0]);
@@ -69,11 +69,11 @@ const SUCCESS = `... on PostActionSuccess { post { id dueAt } } ... on MutationE
 let ok = 0, ko = 0;
 for(const p of PUB){
   const c = CH[p.reseau]; const tag = `${p.date} ${p.heure} ${p.reseau} ${p.type}`;
-  if(!c){ console.log(`✗ ${tag} : canal ${p.reseau} non connecté dans Buffer`); ko++; continue; }
+  if(!c){ console.log(`– ${tag} : canal ${p.reseau} non connecté dans Buffer, ignoré`); continue; }
   const due = parisToUTC(p.date, p.heure);
   if(!DRAFT && Date.parse(due) < Date.now() + 10 * 60e3){ console.log(`– ${tag} : heure déjà passée, ignorée`); continue; }
   try {
-    const files = p.fichiers.map(f => path.join(DIR, f)), isVid = p.type === 'video';
+    const files = p.fichiers.map(f => path.join(DIR, f)), isVid = p.type === 'video' || /\.mp4$/.test(p.fichiers[0] || '');
     const ids = []; for(const f of files) ids.push(await upload(f, org.id));
     const assets = ids.map(id => isVid ? { video: { id } } : { image: { id } });
     const input = { channelId: c.id, schedulingType: 'automatic', mode: DRAFT ? 'addToQueue' : 'customScheduled', assets };
@@ -81,8 +81,16 @@ for(const p of PUB){
     if(p.reseau === 'pinterest'){
       const b = board(p.tableau); if(!b) throw new Error('aucun tableau Pinterest');
       input.text = p.description; input.metadata = { pinterest: { boardServiceId: b.serviceId, title: p.titre.slice(0, 100), url: p.lien } };
+    } else if(p.reseau === 'instagram' && p.type === 'story'){
+      // story avec sticker lien : Buffer envoie une notification, on termine dans l'appli Instagram (le lien est copié avec le texte)
+      input.schedulingType = 'notification'; input.text = p.lien;
+      input.metadata = { instagram: { type: 'story', shouldShareToFeed: false, stickerFields: { other: (p.sticker ? p.sticker + ' · ' : '') + 'Sticker « Lien » : ' + p.lien } } };
     } else if(p.reseau === 'instagram'){
       input.text = p.legende; input.metadata = { instagram: { type: isVid ? 'reel' : (ids.length > 1 ? 'carousel' : 'post'), shouldShareToFeed: true } };
+    } else if(p.reseau === 'facebook'){
+      input.text = p.legende; input.metadata = { facebook: { type: isVid ? 'reel' : 'post' } };
+    } else if(p.reseau === 'youtube'){
+      input.text = p.legende; input.metadata = { youtube: { title: (p.titre || 'Vidéo').slice(0, 100), categoryId: '27', privacy: 'public', madeForKids: false, notifySubscribers: true, type: 'short' } };
     } else if(p.reseau === 'tiktok'){
       input.text = p.legende; input.metadata = { tiktok: { title: (p.legende.split('\n')[0] || 'Vezoria').slice(0, 90) } };
     }
