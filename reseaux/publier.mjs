@@ -63,6 +63,8 @@ if(ONLY_CHANNELS) process.exit(0);
 if(!DIR) throw new Error('Dossier de la semaine manquant.');
 const PUB = JSON.parse(fs.readFileSync(path.join(DIR, 'publications.json'), 'utf8')).publications.filter(p => p.date === JOUR && p.aPublier !== false);
 if(!PUB.length){ console.log(`Rien à programmer pour le ${JOUR}.`); process.exit(0); }
+// Instagram part à 8 h (heure de Paris) : les semaines fabriquées avant ce changement ont encore 18:30 dans publications.json
+for(const p of PUB) if(p.reseau === 'instagram' && p.type !== 'story' && p.heure === '18:30') p.heure = '08:00';
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const board = name => (BOARDS.find(b => norm(b.name) === norm(name)) || BOARDS.find(b => norm(b.name).includes(norm(name).split(' ')[0])) || BOARDS[0]);
 const SUCCESS = `... on PostActionSuccess { post { id dueAt } } ... on MutationError { message }`;

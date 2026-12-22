@@ -202,7 +202,7 @@ const HOOK = {
 let mTg = 1;
 
 // ── planning de la semaine ──
-const H = { p: ['09:00', '14:00', '20:30'], ig: '18:30', tt: '19:30', story: '11:00' };
+const H = { p: ['09:00', '14:00', '20:30'], ig: '08:00', tt: '19:30', story: '11:00' };
 // Reels / TikTok : cycle de 14 formats (2 semaines), décalé entre Instagram et TikTok
 const KINDS = ['vdest', 'vtop', 'cmois', 'vduel', 'vapp', 'vcarnet', 'vdevine', 'vdest', 'vastuce', 'ccarnet', 'vtop', 'vduel', 'castuce', 'vdevine'];
 const STORIES = ['dest', 'sondage', 'devine', 'carnet', 'mois', 'appli', 'astuce'];
