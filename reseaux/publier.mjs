@@ -65,6 +65,10 @@ const PUB = JSON.parse(fs.readFileSync(path.join(DIR, 'publications.json'), 'utf
 if(!PUB.length){ console.log(`Rien à programmer pour le ${JOUR}.`); process.exit(0); }
 // Instagram part à 8 h (heure de Paris) : les semaines fabriquées avant ce changement ont encore 18:30 dans publications.json
 for(const p of PUB) if(p.reseau === 'instagram' && p.type !== 'story' && p.heure === '18:30') p.heure = '08:00';
+// 24/12/2026 : Instagram reçoit la même VIDÉO que TikTok ce jour-là (plus parlante), avec ses propres hashtags. Si TikTok a un carrousel, Instagram garde sa publication.
+{ const tt = PUB.find(p => p.reseau === 'tiktok' && p.type === 'video'), ig = PUB.find(p => p.reseau === 'instagram' && p.type !== 'story');
+  if(tt && ig){ const cut = t => { const L = String(t || '').split('\n\n'), h = L.length > 1 && /^#/.test(L[L.length - 1].trim()) ? L.pop() : ''; return [L.join('\n\n'), h]; };
+    Object.assign(ig, { type: 'video', format: tt.format, fichiers: tt.fichiers, lien: tt.lien, legende: [cut(tt.legende)[0], cut(ig.legende)[1]].filter(Boolean).join('\n\n') }); } }
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const board = name => (BOARDS.find(b => norm(b.name) === norm(name)) || BOARDS.find(b => norm(b.name).includes(norm(name).split(' ')[0])) || BOARDS[0]);
 const SUCCESS = `... on PostActionSuccess { post { id dueAt } } ... on MutationError { message }`;
@@ -88,6 +92,8 @@ for(const p of PUB){
       input.schedulingType = 'notification'; input.text = p.lien;
       input.metadata = { instagram: { type: 'story', shouldShareToFeed: false, stickerFields: { other: (p.sticker ? p.sticker + ' · ' : '') + 'Sticker « Lien » : ' + p.lien } } };
     } else if(p.reseau === 'instagram'){
+      // 24/12/2026 : Reel par notification → la vidéo et le texte arrivent dans l'appli Instagram, la musique est ajoutée à la main
+      if(isVid) input.schedulingType = 'notification';
       input.text = p.legende; input.metadata = { instagram: { type: isVid ? 'reel' : (ids.length > 1 ? 'carousel' : 'post'), shouldShareToFeed: true } };
     } else if(p.reseau === 'facebook'){
       input.text = p.legende; input.metadata = { facebook: { type: isVid ? 'reel' : 'post' } };
