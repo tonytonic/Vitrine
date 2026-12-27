@@ -37,6 +37,15 @@ jobs:
           npm i --no-save --no-package-lock playwright@1
           npx playwright install --with-deps chromium
 
+      - name: Ce qui est déjà passé (pour ne pas se répéter)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p reseaux/historique
+          gh release list --limit 50 --json tagName --jq '.[].tagName' | grep '^reseaux-' | sort -r | head -4 | while read t; do
+            gh release download "$t" --pattern publications.json --output "reseaux/historique/$t.json" --clobber || true
+          done
+
       - name: Fabrication
         env:
           PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
