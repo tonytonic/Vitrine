@@ -72,12 +72,28 @@ for(const p of PUB) if(p.reseau === 'instagram' && p.type !== 'story' && p.heure
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const board = name => (BOARDS.find(b => norm(b.name) === norm(name)) || BOARDS.find(b => norm(b.name).includes(norm(name).split(' ')[0])) || BOARDS[0]);
 const SUCCESS = `... on PostActionSuccess { post { id dueAt } } ... on MutationError { message }`;
+// ── 27/12/2026 · pas de doublon : ce que Buffer a déjà pour ce jour (programmé ou parti). Relancer l’action deux fois ne crée plus deux fois la même publication.
+const LIENSEUL = t => /^https?:\/\/\S+$/.test(String(t || '').trim());
+let DEJA = [];
+if(!DRAFT) try {
+  for(let after = null, n = 0; n < 5; n++){
+    const r = (await gql(`query($i: PostsInput!, $a: String){ posts(first: 100, after: $a, input: $i){ edges { node { id text dueAt channelId } } pageInfo { hasNextPage endCursor } } }`,
+      { a: after, i: { organizationId: org.id, filter: { status: ['scheduled', 'sent'], channelIds: Object.values(CH).map(c => c.id), startDate: new Date(Date.parse(parisToUTC(JOUR, '00:00')) - 864e5).toISOString() } } })).posts;
+    DEJA.push(...r.edges.map(e => e.node)); if(!r.pageInfo.hasNextPage) break; after = r.pageInfo.endCursor; }
+  DEJA = DEJA.filter(x => x.dueAt && parisDate(new Date(x.dueAt)) === JOUR); console.log(`Déjà dans Buffer pour le ${JOUR} : ${DEJA.length}`);
+} catch(e){ console.error(`Impossible de lire ce que Buffer a déjà : ${e.message}`);
+  // le soir (automatique) il n’y a qu’un passage : on publie quand même ; à la main on s’arrête, c’est là que naissent les doublons
+  if(process.env.GITHUB_EVENT_NAME === 'schedule') console.error('Lancement automatique : je programme quand même.'); else { console.error('Lancement à la main : je m’arrête sans rien programmer. Relance l’action.'); process.exit(1); } }
+// TikTok et Instagram : une seule publication par jour (la story compte à part) ; Pinterest : pas deux fois la même épingle ni deux à la même heure
+const deja = (p, c, due) => DEJA.find(x => x.channelId === c.id && (p.reseau === 'pinterest' ? norm(x.text) === norm(p.description) || Math.abs(Date.parse(x.dueAt) - Date.parse(due)) < 6e4
+  : p.reseau === 'instagram' ? LIENSEUL(x.text) === (p.type === 'story') : true));
 let ok = 0, ko = 0;
 for(const p of PUB){
   const c = CH[p.reseau]; const tag = `${p.date} ${p.heure} ${p.reseau} ${p.type}`;
   if(!c){ console.log(`– ${tag} : canal ${p.reseau} non connecté dans Buffer, ignoré`); continue; }
   const due = parisToUTC(p.date, p.heure);
   if(!DRAFT && Date.parse(due) < Date.now() + 10 * 60e3){ console.log(`– ${tag} : heure déjà passée, ignorée`); continue; }
+  if(!DRAFT && deja(p, c, due)){ console.log(`= ${tag} : déjà dans Buffer, pas renvoyée`); continue; }
   try {
     const files = p.fichiers.map(f => path.join(DIR, f)), isVid = p.type === 'video' || /\.mp4$/.test(p.fichiers[0] || '');
     const ids = []; for(const f of files) ids.push(await upload(f, org.id));

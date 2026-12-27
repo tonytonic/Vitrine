@@ -114,8 +114,13 @@ const TOPS = [
   { h: 'gourmandes', cap: 'pour bien manger', f: L => L.filter(o => o.th.includes('gastronomie')) },
   { h: 'en amoureux', cap: 'pour un voyage en amoureux', f: L => L.filter(o => o.th.includes('romantique')) },
   { h: 'aventure', cap: 'pour les aventuriers', f: L => L.filter(o => o.th.includes('aventure')) }];
+// ── 27/12/2026 · jamais deux fois la même chose à quelques jours : on prend toujours ce qui a été montré il y a le plus longtemps.
+//    VU = tout ce qui est déjà passé, dans l’ordre : les semaines précédentes (reseaux/historique, rempli par le workflow), puis cette semaine.
+const VU = [], kD = o => 'd:' + o.n, kC = c => 'c:' + c.u, kA = t => 'a:' + t.h, kT = T => 't:' + T.h;
+const vieux = (L, k, s) => { const r = new Map(L.map(x => [x, VU.lastIndexOf(k(x))])); return shuf(L, s).sort((a, b) => r.get(a) - r.get(b)); };
+const prends = (L, k, s, n = 1) => { const R = vieux(L, k, s).slice(0, n); R.forEach(x => VU.push(k(x))); return R; };
 const topOf = (m, seed) => { const LB = D.filter(o => o.b.includes(m) && o.itin.length);
-  for(let i = 0; i < TOPS.length; i++){ const T = pick(TOPS, seed + i), L = T.f(shuf(LB, seed), m).slice(0, 5); if(L.length === 5) return { T, L }; }
+  for(const T of vieux(TOPS, kT, seed)){ const L = T.f(vieux(LB, kD, seed), m).slice(0, 5); if(L.length === 5){ VU.push(kT(T), ...L.map(kD)); return { T, L }; } }
   return { T: TOPS[0], L: TOPS[0].f(LB.slice(), m).slice(0, 5) }; };
 // Astuces de voyage (générales, intemporelles), chacune reliée à une fonction de l'appli
 const ASTUCES = [
@@ -131,6 +136,11 @@ const ASTUCES = [
   { h: 'Chaque réservation au bon jour', txt: 'Hôtel, train, visite : range chaque réservation <b>au bon jour</b>, avec l’adresse et la référence.', app: 'prog' },
   { h: 'Photo de tes papiers', txt: 'Prends en photo ta pièce d’identité et tes billets : en cas de perte, <b>les démarches vont plus vite</b>.', app: 'live' },
   { h: 'Moins, mais mieux', txt: 'Mieux vaut <b>2 étapes de 3 nuits</b> que 6 étapes d’une nuit : moins de valises à refaire, plus de temps sur place.', app: 'prog' }];
+{ const HD = path.join(HERE, 'historique'); let H = []; try { H = fs.readdirSync(HD).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(HD, f), 'utf8'))).filter(h => h.semaine < LUNDI).sort((a, b) => a.semaine < b.semaine ? -1 : 1); } catch(e){}
+  for(const h of H) for(const p of h.publications || []){ if(p.reseau === 'pinterest') continue; const t = [p.legende, p.sticker].join(' ');
+    D.forEach(o => { if(t.includes(o.n) || p.lien === 'https://vezoria.fr/' + o.u) VU.push(kD(o)); }); CARNETS.forEach(c => { if(p.lien === 'https://vezoria.fr/' + c.u) VU.push(kC(c)); });
+    ASTUCES.forEach(a => { if(t.includes(a.h)) VU.push(kA(a)); }); TOPS.forEach(T => { if(t.includes(T.cap) || t.includes('top 5 ' + T.h)) VU.push(kT(T)); }); }
+  console.log(`Historique : ${H.map(h => h.semaine).join(', ') || 'aucun'} · ${VU.length} sujets déjà montrés`); }
 const appById = id => APP.find(a => a.id === id) || APP[0];
 
 async function vidDest(o, m, f, seed){ const b = f.replace(/\.mp4$/, '');
@@ -171,7 +181,7 @@ async function vidCarnet(c, f, seed){ const b = f.replace(/\.mp4$/, ''), P = shu
   for(const [i, p] of P.entries()) S.push({ png: await png({ ...V, kind: 'photofull', k: i ? (i + 1) + ' / ' + P.length : 'NOS CARNETS DE VOYAGE', h1: i ? '' : esc(c.t), src: rel(p[0]), cap: p[1] }, `${b}-${i}.png`), d: i ? 2.6 : 3.4 });
   S.push(await png({ ...V, kind: 'outro', sub: 'Tout le carnet, nos adresses et nos conseils sur vezoria.fr' }, b + '-z.png'));
   video(S, f, seed); rmS(S); return f; }
-async function vidAstuce(seed, f){ const b = f.replace(/\.mp4$/, ''), T = [0, 1, 2].map(i => pick(ASTUCES, seed * 3 + i)), S = [];
+async function vidAstuce(seed, f){ const b = f.replace(/\.mp4$/, ''), T = prends(ASTUCES, kA, seed, 3), S = [];
   S.push({ png: await png({ ...V, kind: 'chips', k: 'ASTUCES VOYAGE', h1: '3 astuces<br><em>pour voyager à plusieurs</em>', sub: 'À garder pour ton prochain départ 📌', chips: T.map(t => t.h) }, b + '-0.png'), d: 3 });
   for(const [i, t] of T.entries()) S.push({ png: await png({ ...V, kind: 'tip', k: 'ASTUCE ' + (i + 1) + ' / 3', h1: esc(t.h), txt: t.txt }, `${b}-${i + 1}.png`), d: 4.4 });
   const a = appById(T[0].app); S.push(await png({ ...V, kind: 'phone', k: 'ET DANS VEZORIA', h1: esc(a.titre), hs: 96, sub: a.benefice, img: a.img, pw: 600 }, b + '-a.png'));
@@ -185,7 +195,7 @@ async function carCarnet(c, b, seed = 0){ const F = [], P = shuf(c.ph, seed).sli
   F.push(await png({ ...C, kind: 'photo', k: 'NOS CARNETS DE VOYAGE', h1: esc(c.t), hs: 78, src: rel(P[0][0]), cap: P[0][1] }, b + '-0.jpg'));
   for(const [i, p] of P.slice(1).entries()) F.push(await png({ ...C, kind: 'photo', k: (i + 2) + ' / ' + P.length, h1: '', src: rel(p[0]), cap: p[1] }, `${b}-${i + 1}.jpg`));
   F.push(await png({ ...C, kind: 'outro', sub: 'Tout le carnet, nos adresses et nos conseils sur vezoria.fr' }, b + '-9.jpg')); return F; }
-async function carAstuces(seed, b){ const T = [0, 1, 2, 3].map(i => pick(ASTUCES, seed * 4 + i + 5)), F = [];
+async function carAstuces(seed, b){ const T = prends(ASTUCES, kA, seed, 4), F = [];
   F.push(await png({ ...C, kind: 'rows', k: 'ASTUCES VOYAGE', hs: 92, rb: 44, h1: '4 astuces<br><em>avant de partir</em>', rows: T.map((t, i) => ({ n: t.h, d: 'astuce ' + (i + 1), t: '', e: '' })), more: 'Glisse 👉 et enregistre pour plus tard 📌' }, b + '-0.jpg'));
   for(const [i, t] of T.entries()) F.push(await png({ ...C, kind: 'tip', k: (i + 1) + ' / 4', h1: esc(t.h), hs: 88, txt: t.txt }, `${b}-${i + 1}.jpg`));
   F.push(await png({ ...C, kind: 'outro' }, b + '-9.jpg')); return { F, T }; }
@@ -226,11 +236,11 @@ for(let j = 0; j < NJ; j++){
   // Story Instagram avec sticker lien (publiée « par notification » : Instagram n'accepte pas les liens de story en automatique) — 7 modèles qui tournent
   THEME = g + 2;
   const st = STORIES[(j + week) % STORIES.length], sf = path.join(dir, 'story.jpg'); let sp, sl, sticker = '';
-  if(st === 'sondage'){ const [A, B] = pickN(LD, g + 11, 2); sl = site('ou-partir-en-' + MOS[mT - 1]); sticker = `Sticker « Sondage » : ${A.n} / ${B.n}`;
+  if(st === 'sondage'){ const [A, B] = prends(LD, kD, g + 11, 2); sl = site('ou-partir-en-' + MOS[mT - 1]); sticker = `Sticker « Sondage » : ${A.n} / ${B.n}`;
     sp = { k: 'PLUTÔT… EN ' + MO[mT - 1].toUpperCase(), h1: esc(A.n) + '<br><em>ou</em> ' + esc(B.n) + ' ?', sub: `${A.t[mT - 1]} °C · ≈ ${A.e} €/j   vs   ${B.t[mT - 1]} °C · ≈ ${B.e} €/j`, poll: [A.n, B.n], tap: 'Vote, puis les guides 👇', photo: A.photo && A.photo[0] ? rel(A.photo[0]) : undefined }; }
-  else if(st === 'devine'){ const o = pick(LD, g + 13); sl = site(o.u);
+  else if(st === 'devine'){ const [o] = prends(LD, kD, g + 13); sl = site(o.u);
     sp = { k: 'DEVINE LA DESTINATION', h1: `<em>${o.t[mT - 1]} °C</em> en ${MO[mT - 1]}…`, sub: `≈ ${o.e} €/jour · ${o.d[0]}–${o.d[1]} jours · une étape : ${o.itin[o.itin.length - 1][0]}`, chips: o.th.map(t => THL[t]).filter(Boolean).slice(0, 3), tap: 'La réponse est derrière le lien 👇' }; }
-  else if(st === 'carnet'){ const c = pick(CARNETS, g + 3), p = pick(c.ph, g); sl = site(c.u);
+  else if(st === 'carnet'){ const [c] = prends(CARNETS, kC, g + 3), p = pick(c.ph, g); sl = site(c.u);
     sp = { k: 'NOS CARNETS DE VOYAGE', h1: esc(c.t), sub: p[1], photo: rel(p[0]), tap: 'Tout le carnet 👇' }; }
   else if(st === 'mois'){ const L = pickN(LD, g, 4); sl = site('ou-partir-en-' + MOS[mT - 1]);
     sp = { k: 'VOYAGE', h1: 'Où partir<br>en <em>' + MO[mT - 1] + '</em> ?', sub: `${D.filter(o => o.b.includes(mT)).length} destinations dans leur meilleure période`, chips: L.map(o => o.n), tap: 'Toutes les idées du mois 👇' }; }
@@ -242,22 +252,24 @@ for(let j = 0; j < NJ; j++){
     sp = { k: 'OÙ PARTIR EN ' + MO[mT - 1].toUpperCase(), h1: esc(dP.n) + '<br><em>en ' + MO[mT - 1] + '</em>', sub: `${dP.t[mT - 1]} °C · ≈ ${dP.e} €/jour · ${dP.d[0]}–${dP.d[1]} jours`, chips: dP.itin.slice(0, 4).map(([v]) => v), tap: 'L’itinéraire complet 👇', photo: dP.photo && dP.photo[0] ? rel(dP.photo[0]) : undefined }; }
   POSTS.push({ date: day, heure: H.story, reseau: 'instagram', type: 'story', format: st, lien: sl, sticker, fichiers: [await png({ ...V, kind: 'story', ...sp }, sf)], legende: sl });
 
-  // Instagram et TikTok : 1 publication chacun, formats décalés (jamais le même le même jour)
-  for(const [net, off] of [['instagram', 0], ['tiktok', 5]]){
-    const k = KINDS[(g + off) % KINDS.length], b = path.join(dir, net), seed = g * 3 + off;
+  // TikTok : 1 publication. Instagram : la même vidéo que TikTok ce jour-là, avec ses hashtags ; si TikTok a un carrousel, Instagram a sa propre publication.
+  let videoJour = null;
+  for(const [net, off] of [['tiktok', 5], ['instagram', 0]]){
+    if(net === 'instagram' && videoJour){ POSTS.push({ ...videoJour, heure: H.ig, reseau: 'instagram', legende: videoJour.legende.replace(TAGS.tt, TAGS.ig) }); continue; }
+    const kt = KINDS[(g + 5) % KINDS.length], k = net === 'tiktok' ? kt : ({ cmois: 'vastuce', castuce: 'vcarnet', ccarnet: 'vapp' }[kt] || KINDS[g % KINDS.length]), b = path.join(dir, net), seed = g * 3 + off;
     THEME = g + off + 1;
     let fichiers, cap, lien = site('');
     if(k[0] === 'v' && NOVID) continue;
     const H0 = L => pick(L, seed);
-    if(k === 'vdest'){ const o = pick(LD, g + 3 + off), r = await vidDest(o, mT, b + '.mp4', seed); fichiers = [r.f]; lien = site(o.u);
+    if(k === 'vdest'){ const [o] = prends(LD, kD, seed + 3), r = await vidDest(o, mT, b + '.mp4', seed); fichiers = [r.f]; lien = site(o.u);
       cap = `${H0(HOOK.vdest)(o)} ${o.t[mT - 1]} °C, ≈ ${o.e} €/jour sur place, ${o.d[0]}–${o.d[1]} jours. Meilleure période : ${fmtBest(o)}.\nL’itinéraire type et tout le guide sur vezoria.fr (lien en bio), puis prépare-le à plusieurs dans l’appli Vezoria — gratuite, sans pub, sur Android, iPhone et ordinateur.` + (r.credits ? `\nImages vidéo : ${r.credits}, libres de droits.` : ''); }
     else if(k === 'vtop'){ const r = await vidTop(mT, b + '.mp4', seed); fichiers = [r.f]; lien = site('ou-partir-en-' + MOS[mT - 1]);
       cap = `${H0(HOOK.vtop)(r)}\n${r.L.map((o, i) => `${i + 1}. ${o.n} — ${o.t[mT - 1]} °C, ≈ ${o.e} €/j`).join('\n')}\nTon préféré ? 👇 Météo, budgets et itinéraires sur vezoria.fr (lien en bio).` + (r.credits ? `\nImages vidéo : ${r.credits}, libres de droits.` : ''); }
-    else if(k === 'vduel'){ const [A, B] = pickN(LD, seed + 17, 2), r = await vidDuel(A, B, mT, b + '.mp4', seed); fichiers = [r.f]; lien = site('ou-partir-en-' + MOS[mT - 1]);
+    else if(k === 'vduel'){ const [A, B] = prends(LD, kD, seed + 17, 2), r = await vidDuel(A, B, mT, b + '.mp4', seed); fichiers = [r.f]; lien = site('ou-partir-en-' + MOS[mT - 1]);
       cap = `${H0(HOOK.vduel)(A, B)} En ${MO[mT - 1]} :\n• ${A.n} : ${A.t[mT - 1]} °C, ≈ ${A.e} €/jour, ${A.d[0]}–${A.d[1]} jours\n• ${B.n} : ${B.t[mT - 1]} °C, ≈ ${B.e} €/jour, ${B.d[0]}–${B.d[1]} jours\nDis-nous en commentaire 💬 Les 2 guides complets sur vezoria.fr (lien en bio).` + (r.credits ? `\nImages vidéo : ${r.credits}, libres de droits.` : ''); }
-    else if(k === 'vdevine'){ const o = pick(LD, seed + 23), r = await vidDevine(o, mT, b + '.mp4', seed); fichiers = [r.f]; lien = site(o.u);
+    else if(k === 'vdevine'){ const [o] = prends(LD, kD, seed + 23), r = await vidDevine(o, mT, b + '.mp4', seed); fichiers = [r.f]; lien = site(o.u);
       cap = `${H0(HOOK.vdevine)(o)} Réponse à la fin de la vidéo… pas de triche 😄\nC’était ${o.n} : l’itinéraire type, la météo et le budget sur vezoria.fr (lien en bio).` + (r.credits ? `\nImages vidéo : ${r.credits}, libres de droits.` : ''); }
-    else if(k === 'vcarnet'){ const c = pick(CARNETS, g + 7 + off); fichiers = [await vidCarnet(c, b + '.mp4', seed)]; lien = site(c.u);
+    else if(k === 'vcarnet'){ const [c] = prends(CARNETS, kC, seed + 7); fichiers = [await vidCarnet(c, b + '.mp4', seed)]; lien = site(c.u);
       cap = `${H0(HOOK.vcarnet)(c)} Nos photos, sans filtre. Le carnet complet, nos adresses et nos conseils sur vezoria.fr (lien en bio).\nOn a préparé ce voyage avec Vezoria, notre appli de voyage gratuite et sans pub.`; }
     else if(k === 'vastuce'){ const r = await vidAstuce(seed, b + '.mp4'); fichiers = [r.f]; lien = r.a.lien;
       cap = `${H0(HOOK.vastuce)()}\n${r.T.map((t, i) => `${i + 1}. ${t.h}`).join('\n')}\nEt Vezoria, l’appli gratuite et sans pub qui s’occupe du reste : vezoria.fr (lien en bio).`; }
@@ -267,11 +279,12 @@ for(let j = 0; j < NJ; j++){
       cap = `Où partir en ${MO[mT - 1]} ? 5 destinations dans leur meilleure période ☀️ Glisse pour la météo, le budget et la durée 👉\nLes ${D.filter(o => o.b.includes(mT)).length} destinations du mois sur vezoria.fr (lien en bio).`; }
     else if(k === 'castuce'){ const r = await carAstuces(seed, b); fichiers = r.F; lien = site('');
       cap = `4 astuces avant de partir 📌 ${r.T.map(t => t.h).join(' · ')}.\nGlisse 👉 et enregistre pour ton prochain voyage. L’appli gratuite pour tout préparer à plusieurs : vezoria.fr (lien en bio).`; }
-    else { const c = pick(CARNETS, g + 5 + off); fichiers = await carCarnet(c, b, seed); lien = site(c.u);
+    else { const [c] = prends(CARNETS, kC, seed + 5); fichiers = await carCarnet(c, b, seed); lien = site(c.u);
       cap = `${c.t} 📸 Nos photos, sans filtre. Le carnet complet, nos adresses et nos conseils sur vezoria.fr (lien en bio).\nOn a préparé ce voyage à deux avec Vezoria, notre appli de voyage gratuite et sans pub.`; }
     POSTS.push({ date: day, heure: H[net === 'instagram' ? 'ig' : 'tt'], reseau: net, type: k[0] === 'v' ? 'video' : 'carrousel', format: k, fichiers, lien, legende: cap + '\n\n' + (net === 'instagram' ? TAGS.ig : TAGS.tt) });
+    if(net === 'tiktok' && k[0] === 'v') videoJour = POSTS[POSTS.length - 1];
   }
-  console.log('✓', day, 'story', st, '·', KINDS[g % KINDS.length], '/', KINDS[(g + 5) % KINDS.length]);
+  { const P = POSTS.filter(p => p.date === day && p.type !== 'story'), F = r => (P.find(p => p.reseau === r) || {}).format; console.log('✓', day, 'story', st, '· tiktok', F('tiktok'), '· instagram', F('instagram')); }
 }
 
 await br.close();
