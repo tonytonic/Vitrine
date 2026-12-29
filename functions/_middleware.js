@@ -1,5 +1,6 @@
 // vezoria.fr — ajouts faits à la volée sur TOUTES les pages HTML, sans toucher aux fichiers .html :
 //  📊 (06/12/2026) la balise Cloudflare Web Analytics (l'injection automatique de Cloudflare ne comptait rien) ;
+//  ✍️ (29/12/2026) « sans compte » → « sans compte pour commencer » (il faut un e-mail vérifié pour mettre son carnet en ligne), et le comparatif dans le pied de page ;
 //  👀 (06/12/2026) le bouton « Démo » dans le menu, à côté de « Installer », et « Essayer la démo » sous le gros bouton d'installation.
 // Le jeton Web Analytics n'est pas secret : il est visible dans le code de toute page mesurée.
 const BEACON = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f175d840312141ee940b41e2481e81f6"}'></script>`;
@@ -12,7 +13,9 @@ export async function onRequest(ctx) {
   const res = await ctx.next();
   const type = res.headers.get('content-type') || '';
   if (ctx.request.method !== 'GET' || !type.includes('text/html')) return res;
-  let beacon = false, menu = false, hero = false;
+  let beacon = false, menu = false, hero = false, buf = '';
+  // le texte arrive en morceaux : on le rassemble avant de le corriger
+  const compte = { text(t) { buf += t.text; if (!t.lastInTextNode) { t.remove(); return; } t.replace(buf.replace(/sans compte(?! pour| ni)/g, 'sans compte pour commencer'), { html: true }); buf = ''; } };
   return new HTMLRewriter()
     .on('script[data-cf-beacon]', { element() { beacon = true; } })          // déjà présente : on n'en remet pas une 2ᵉ
     .on('head', { element(el) { el.append(CSS, { html: true }); } })
@@ -20,6 +23,8 @@ export async function onRequest(ctx) {
       el.before(`<a class="cta-mini cta-demo" href="${DEMO}" rel="noopener">👀 Démo</a>`, { html: true }); } })
     .on('.go a.b1', { element(el) { if (hero) return; hero = true;
       el.after(`<a class="b-demo" href="${DEMO}" rel="noopener">👀 Essayer la démo <small>sans installer</small></a>`, { html: true }); } })
+    .on('.cta small', compte)
+    .on('.fbot a[href="guides"]', { element(el) { el.after(' · <a href="/comparatif-polarsteps-wanderlog-tricount">Comparatif</a>', { html: true }); } })
     .on('body', { element(el) { el.onEndTag(end => { if (!beacon) end.before(BEACON, { html: true }); }); } })
     .transform(res);
 }
