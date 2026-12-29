@@ -82,8 +82,8 @@ if(!DRAFT) try {
     DEJA.push(...r.edges.map(e => e.node)); if(!r.pageInfo.hasNextPage) break; after = r.pageInfo.endCursor; }
   DEJA = DEJA.filter(x => x.dueAt && parisDate(new Date(x.dueAt)) === JOUR); console.log(`Déjà dans Buffer pour le ${JOUR} : ${DEJA.length}`);
 } catch(e){ console.error(`Impossible de lire ce que Buffer a déjà : ${e.message}`);
-  // le soir (automatique) il n’y a qu’un passage : on publie quand même ; à la main on s’arrête, c’est là que naissent les doublons
-  if(process.env.GITHUB_EVENT_NAME === 'schedule') console.error('Lancement automatique : je programme quand même.'); else { console.error('Lancement à la main : je m’arrête sans rien programmer. Relance l’action.'); process.exit(1); } }
+  // 29/12/2026 : il y a plusieurs passages par jour, donc on s’arrête toujours ici (jamais de doublon) et le passage suivant rattrape
+  console.error('Je m’arrête sans rien programmer : le prochain passage réessaiera.'); process.exit(1); }
 // TikTok et Instagram : une seule publication par jour (la story compte à part) ; Pinterest : pas deux fois la même épingle ni deux à la même heure
 const deja = (p, c, due) => DEJA.find(x => x.channelId === c.id && (p.reseau === 'pinterest' ? norm(x.text) === norm(p.description) || Math.abs(Date.parse(x.dueAt) - Date.parse(due)) < 6e4
   : p.reseau === 'instagram' ? LIENSEUL(x.text) === (p.type === 'story') : true));
