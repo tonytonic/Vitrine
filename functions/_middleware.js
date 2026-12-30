@@ -7,7 +7,9 @@ const BEACON = `<script type="module" src="https://static.cloudflareinsights.com
 const DEMO = 'https://vezoria.pages.dev/?demo=1';
 const CSS = `<style id="vz-demo-css">.top nav a.cta-demo{background:transparent;border:1.5px solid rgba(255,255,255,.7);padding:5px 11px;white-space:nowrap}
 .go .b-demo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:10px;padding:0 18px;border-radius:16px;background:#fff;color:#2A1238;font:700 1rem 'Outfit',system-ui,sans-serif;text-decoration:none}
-.go .b-demo small{font-weight:500;color:#6b5a78}</style>`;
+.go .b-demo small{font-weight:500;color:#6b5a78}
+/* 30/12/2026 : le bloc de Noël n'avait pas de couleur --g1, donc plus de fond : texte blanc sur crème, illisible */
+section.noel.saison{--g1:#2A1238,#5a1436 55%,#8c1c2f}</style>`;
 
 export async function onRequest(ctx) {
   const res = await ctx.next();
