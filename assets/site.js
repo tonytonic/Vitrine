@@ -1,6 +1,6 @@
 /* Vezoria · site : bouton « Installer » et boutons d'installation selon le téléphone. Aucun pistage, aucun cookie. */
 (function(){ try {
-  var PLAY = 'https://play.google.com/store/apps/details?id=fr.vezoria.app', APP = 'https://vezoria.pages.dev/';
+  var PLAY = 'https://play.google.com/store/apps/details?id=fr.vezoria.app&referrer=' + encodeURIComponent('utm_source=vezoria.fr&utm_medium=site&utm_campaign=' + (location.pathname.replace(/^\/|\/$|\.html$/g, '').replace(/[^a-z0-9-]+/gi, '-').slice(0, 60) || 'accueil')), APP = 'https://vezoria.pages.dev/';
   var PLAY_LIVE = true;   // true le jour où Google Play publie l’appli (et dans outils/generer.py) ; d’ici là, Android installe l’appli web depuis Chrome   // le jour du lancement, si l’appli passe sur app.vezoria.fr : changer APP ici et dans outils/generer.py
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
