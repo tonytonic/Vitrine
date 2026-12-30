@@ -16,7 +16,11 @@ export async function onRequest(ctx) {
   let beacon = false, menu = false, hero = false, buf = '';
   // le texte arrive en morceaux : on le rassemble avant de le corriger
   const compte = { text(t) { buf += t.text; if (!t.lastInTextNode) { t.remove(); return; } t.replace(buf.replace(/sans compte(?! pour| ni)/g, 'sans compte pour commencer'), { html: true }); buf = ''; } };
+  // 📈 (30/12/2026) d'où viennent les installations : chaque lien Google Play dit de quelle page il part (visible dans la Play Console, rien sur le visiteur)
+  const page = (new URL(ctx.request.url).pathname.replace(/^\/|\/$|\.html$/g, '').replace(/[^a-z0-9-]+/gi, '-').slice(0, 60)) || 'accueil';
+  const play = 'https://play.google.com/store/apps/details?id=fr.vezoria.app&referrer=' + encodeURIComponent('utm_source=vezoria.fr&utm_medium=site&utm_campaign=' + page);
   return new HTMLRewriter()
+    .on('a[href^="https://play.google.com/store/apps/details?id=fr.vezoria.app"]', { element(el) { el.setAttribute('href', play); } })
     .on('script[data-cf-beacon]', { element() { beacon = true; } })          // déjà présente : on n'en remet pas une 2ᵉ
     .on('head', { element(el) { el.append(CSS, { html: true }); } })
     .on('header.top nav a.cta-mini', { element(el) { if (menu) return; menu = true;
