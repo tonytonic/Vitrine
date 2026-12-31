@@ -77,10 +77,18 @@ const LIENSEUL = t => /^https?:\/\/\S+$/.test(String(t || '').trim());
 let DEJA = [];
 if(!DRAFT) try {
   for(let after = null, n = 0; n < 5; n++){
-    const r = (await gql(`query($i: PostsInput!, $a: String){ posts(first: 100, after: $a, input: $i){ edges { node { id text dueAt channelId } } pageInfo { hasNextPage endCursor } } }`,
-      { a: after, i: { organizationId: org.id, filter: { status: ['scheduled', 'sent'], channelIds: Object.values(CH).map(c => c.id), startDate: new Date(Date.parse(parisToUTC(JOUR, '00:00')) - 864e5).toISOString() } } })).posts;
+    const r = (await gql(`query($i: PostsInput!, $a: String){ posts(first: 100, after: $a, input: $i){ edges { node { id text dueAt channelId status } } pageInfo { hasNextPage endCursor } } }`,
+      { a: after, i: { organizationId: org.id, // 31/12/2026 : filtre sur la date de PUBLICATION. « startDate » regardait la date de création : un post préparé deux jours avant n’était pas vu, et chaque passage le recréait
+        filter: { status: ['scheduled', 'sending', 'sent'], channelIds: Object.values(CH).map(c => c.id), dueAt: { start: parisToUTC(JOUR, '00:00'), end: parisToUTC(JOUR, '23:59') } } } })).posts;
     DEJA.push(...r.edges.map(e => e.node)); if(!r.pageInfo.hasNextPage) break; after = r.pageInfo.endCursor; }
   DEJA = DEJA.filter(x => x.dueAt && parisDate(new Date(x.dueAt)) === JOUR); console.log(`Déjà dans Buffer pour le ${JOUR} : ${DEJA.length}`);
+  // 🧹 31/12/2026 : copies exactes encore en attente (même canal, même heure, même texte) → on en garde une seule
+  const vu = new Set();
+  for(const x of [...DEJA].sort((a, b) => (a.status === 'scheduled') - (b.status === 'scheduled'))){
+    const k = [x.channelId, Math.round(Date.parse(x.dueAt) / 6e4), norm(x.text)].join('|'); if(!vu.has(k)){ vu.add(k); continue; } if(x.status !== 'scheduled') continue;
+    try { const d = (await gql('mutation($i: DeletePostInput!){ deletePost(input: $i){ __typename ... on MutationError { message } } }', { i: { id: x.id } })).deletePost;
+      if(d.message) throw new Error(d.message); DEJA = DEJA.filter(y => y !== x); console.log(`🧹 copie en trop supprimée : ${x.dueAt} ${x.text.slice(0, 40).replace(/\n/g, ' ')}`); }
+    catch(e){ console.log(`Copie en trop non supprimée (à enlever à la main) : ${e.message}`); } }
 } catch(e){ console.error(`Impossible de lire ce que Buffer a déjà : ${e.message}`);
   // 29/12/2026 : il y a plusieurs passages par jour, donc on s’arrête toujours ici (jamais de doublon) et le passage suivant rattrape
   console.error('Je m’arrête sans rien programmer : le prochain passage réessaiera.'); process.exit(1); }
